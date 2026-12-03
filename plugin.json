@@ -1,0 +1,27 @@
+{
+  "name": "antigravity-copy-image",
+  "displayName": "回答转图片",
+  "version": "1.0.0",
+  "description": "将 Google Antigravity 的 AI 回答一键渲染为 2x Retina 高清长图卡片并复制到剪贴板，支持主界面回答栏快捷按钮与侧边栏卡片工坊。",
+  "license": "MIT",
+  "author": {
+    "name": "cai4415",
+    "url": "https://github.com/cai4415"
+  },
+  "homepage": "https://github.com/cai4415/antigravity-copy-image",
+  "repository": "https://github.com/cai4415/antigravity-copy-image",
+  "keywords": [
+    "antigravity",
+    "plugin",
+    "sidecar",
+    "screenshot",
+    "markdown-to-image",
+    "clipboard"
+  ],
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开回答转图片侧边栏面板，检查或管理主界面快捷按钮",
+    "将上面这段回答或 Markdown 文本制作成高清长图卡片",
+    "卸载或重新安装主界面回答区的复制为图片按钮"
+  ]
+}

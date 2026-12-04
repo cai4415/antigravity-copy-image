@@ -28,7 +28,22 @@ function copyPluginTree(src, dest) {
   }
 }
 
+function updateInlinePreference(keepInlineEnabled) {
+  try {
+    const dir = path.join(os.homedir(), '.gemini', 'antigravity', 'plugin_data', PLUGIN_NAME);
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'preferences.json');
+    let cur = { theme: 'auto', showHeader: true, showFooter: true };
+    if (fs.existsSync(file)) {
+      cur = { ...cur, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
+    }
+    cur.keepInlineEnabled = Boolean(keepInlineEnabled);
+    fs.writeFileSync(file, JSON.stringify(cur, null, 2), 'utf8');
+  } catch (_) {}
+}
+
 if (isUninstall) {
+  updateInlinePreference(false);
   const pmPath = path.join(fs.existsSync(TARGET_DIR) ? TARGET_DIR : __dirname, 'lib', 'patch_manager.cjs');
   if (fs.existsSync(pmPath)) {
     try {
@@ -54,6 +69,7 @@ copyPluginTree(__dirname, TARGET_DIR);
 console.log(`[安装] 插件已部署至: ${TARGET_DIR}`);
 
 if (withInline) {
+  updateInlinePreference(true);
   const pm = require(path.join(TARGET_DIR, 'lib', 'patch_manager.cjs'));
   const res = pm.applyPatch({ restore: false });
   console.log(`[注入] 已为主界面回答工具栏启用快捷按钮 (v${res.status.appVersion || 'unknown'})`);

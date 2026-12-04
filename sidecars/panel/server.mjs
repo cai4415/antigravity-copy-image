@@ -27,6 +27,7 @@ const DEFAULT_PREFS = {
   theme: 'auto',
   showHeader: true,
   showFooter: true,
+  keepInlineEnabled: false,
 };
 
 function readPreferences() {
@@ -37,6 +38,7 @@ function readPreferences() {
       theme: ['auto', 'dark', 'light', 'clean'].includes(raw.theme) ? raw.theme : 'auto',
       showHeader: raw.showHeader !== false,
       showFooter: raw.showFooter !== false,
+      keepInlineEnabled: raw.keepInlineEnabled === true,
     };
   } catch {
     return { ...DEFAULT_PREFS };
@@ -49,9 +51,26 @@ function writePreferences(next) {
     theme: ['auto', 'dark', 'light', 'clean'].includes(next?.theme) ? next.theme : cur.theme,
     showHeader: typeof next?.showHeader === 'boolean' ? next.showHeader : cur.showHeader,
     showFooter: typeof next?.showFooter === 'boolean' ? next.showFooter : cur.showFooter,
+    keepInlineEnabled: typeof next?.keepInlineEnabled === 'boolean' ? next.keepInlineEnabled : cur.keepInlineEnabled,
   };
   fs.writeFileSync(PREFS_FILE, JSON.stringify(merged, null, 2), 'utf8');
   return merged;
+}
+
+let autoReinstalledNotice = false;
+function maybeAutoReinstallInline() {
+  try {
+    const prefs = readPreferences();
+    if (!prefs.keepInlineEnabled) return;
+    const st = inspectPatchStatus();
+    if (st.found && (!st.installed || !st.upToDate)) {
+      applyPatch({ restore: false });
+      autoReinstalledNotice = true;
+      console.log(`[antigravity-copy-image] auto-restored inline patch for v${st.appVersion || 'unknown'}`);
+    }
+  } catch (err) {
+    console.warn('[antigravity-copy-image] auto-restore inline skipped:', err && err.message ? err.message : err);
+  }
 }
 
 function validatePngBase64(b64) {
@@ -169,6 +188,7 @@ function registerHandlers(registerPage, registerApi) {
     ok: true,
     patch: inspectPatchStatus(),
     preferences: readPreferences(),
+    autoReinstalledNotice,
   }), 'GET');
 
   registerApi('/api/preferences', () => ({
@@ -183,7 +203,10 @@ function registerHandlers(registerPage, registerApi) {
 
   registerApi('/api/patch', (data) => {
     const action = data?.action === 'restore' ? 'restore' : 'install';
-    return applyPatch({ restore: action === 'restore' });
+    const res = applyPatch({ restore: action === 'restore' });
+    writePreferences({ keepInlineEnabled: action === 'install' });
+    autoReinstalledNotice = false;
+    return res;
   }, 'POST');
 
   registerApi('/api/clipboard', async (data) => {
@@ -219,6 +242,7 @@ async function main() {
       (route, fn, method) => app.api(route, fn, method)
     );
     await app.run();
+    setTimeout(maybeAutoReinstallInline, 1200);
     for (const sig of ['SIGINT', 'SIGTERM']) {
       process.once(sig, () => {
         void app.close().finally(() => process.exit(0));

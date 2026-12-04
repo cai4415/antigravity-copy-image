@@ -392,6 +392,9 @@ function copyResponseAsImage(cardNode) {
     try {
       const res = await apiFetch('/api/status', { cache: 'no-store' });
       const data = await res.json();
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
       if (data.preferences) {
         currentPrefs = data.preferences;
         syncThemePills();
@@ -399,6 +402,7 @@ function copyResponseAsImage(cardNode) {
       }
       const p = data.patch || {};
       const badge = $('patch-badge');
+      const notice = $('patch-notice');
       if (!p.found) {
         badge.textContent = '未检测到客户端';
         badge.className = 'status-badge warn';
@@ -412,11 +416,21 @@ function copyResponseAsImage(cardNode) {
         badge.textContent = '未安装快捷按钮';
         badge.className = 'status-badge warn';
       }
+      if (data.autoReinstalledNotice && notice) {
+        notice.hidden = false;
+        notice.textContent = `检测到 Antigravity 已升级至 v${p.appVersion || ''}，插件已自动为你重新注入主界面快捷按钮！完全退出并重启 Antigravity 即可恢复显示。`;
+      }
       $('meta-version').textContent = p.appVersion || '—';
       $('meta-state').textContent = p.installed ? (p.upToDate ? '已注入且同步' : '已注入（版本较旧）') : '未注入';
       $('meta-backup').textContent = p.hasBackup ? '已保留 app.asar.bak' : '安装时自动创建';
       $('meta-path').textContent = p.asarPath || p.error || '—';
     } catch (err) {
+      const badge = $('patch-badge');
+      if (badge) {
+        badge.textContent = '状态检测异常';
+        badge.className = 'status-badge warn';
+      }
+      $('meta-path').textContent = err?.message || String(err);
       showToast('状态获取失败：' + (err?.message || err), true);
     }
   }

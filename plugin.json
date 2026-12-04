@@ -1,7 +1,7 @@
 {
   "name": "antigravity-copy-image",
   "displayName": "回答转图片",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "将 Google Antigravity 的 AI 回答一键渲染为 2x Retina 高清长图卡片并复制到剪贴板，支持主界面回答栏快捷按钮与侧边栏卡片工坊。",
   "license": "MIT",
   "author": {
